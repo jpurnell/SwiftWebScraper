@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import SwiftWebScraper
+@testable import SwiftWeb
 
 @Suite("URLValidator")
 struct URLValidatorTests {
@@ -23,7 +23,7 @@ struct URLValidatorTests {
     @Test("Non-http schemes are rejected with an unsafeURL error")
     func rejectsScheme() throws {
         let url = try #require(URL(string: "file:///etc/passwd"))
-        #expect(throws: ScraperError.self) { try URLValidator.validatePublicURL(url) }
+        #expect(throws: WebError.self) { try URLValidator.validatePublicURL(url) }
     }
 
     @Test("A string that is not a URL yields nil")

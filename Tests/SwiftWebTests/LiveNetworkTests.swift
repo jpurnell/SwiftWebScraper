@@ -1,13 +1,13 @@
 import Testing
 import Foundation
-@testable import SwiftWebScraper
+@testable import SwiftWeb
 
-/// Real-network checks of the default client. Off unless `SWIFTWEBSCRAPER_LIVE` is set, because
+/// Real-network checks of the default client. Off unless `SWIFTWEB_LIVE` is set, because
 /// they depend on the network and on third-party sites. CI sets it on Linux, where the default
 /// client's behavior is the open question.
 @Suite(
     "Live network",
-    .enabled(if: ProcessInfo.processInfo.environment["SWIFTWEBSCRAPER_LIVE"] != nil)
+    .enabled(if: ProcessInfo.processInfo.environment["SWIFTWEB_LIVE"] != nil)
 )
 struct LiveNetworkTests {
 
@@ -22,7 +22,7 @@ struct LiveNetworkTests {
     @Test("The default client refuses a loopback URL without connecting")
     func refusesLoopback() async throws {
         let url = try #require(URL(string: "https://127.0.0.1:9/"))
-        await #expect(throws: ScraperError.self) {
+        await #expect(throws: WebError.self) {
             _ = try await URLSessionHTTPClient().fetch(url: url)
         }
     }
@@ -33,7 +33,7 @@ struct LiveNetworkTests {
         do {
             _ = try await URLSessionHTTPClient().fetch(url: url)
             Issue.record("expected an error")
-        } catch let error as ScraperError {
+        } catch let error as WebError {
             guard case .networkError = error else {
                 Issue.record("expected networkError, got \(error)")
                 return

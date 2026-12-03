@@ -19,7 +19,7 @@ public enum URLValidator {
     /// Validates a URL is safe for outbound HTTP requests.
     ///
     /// - Parameter url: The URL to validate.
-    /// - Throws: ``ScraperError/unsafeURL(_:reason:)`` if the URL targets a private or restricted address.
+    /// - Throws: ``WebError/unsafeURL(_:reason:)`` if the URL targets a private or restricted address.
     public static func validatePublicURL(_ url: URL) throws {
         if let rejection = rejection(for: url) {
             throw rejection
@@ -39,8 +39,8 @@ public enum URLValidator {
     /// - Parameters:
     ///   - url: The URL to validate.
     ///   - resolver: How to resolve the host. Defaults to the system resolver.
-    /// - Throws: ``ScraperError/unsafeURL(_:reason:)`` if the URL or any resolved address is unsafe,
-    ///   or ``ScraperError/networkError(url:underlying:)`` if the host does not resolve.
+    /// - Throws: ``WebError/unsafeURL(_:reason:)`` if the URL or any resolved address is unsafe,
+    ///   or ``WebError/networkError(url:underlying:)`` if the host does not resolve.
     public static func validateResolvingHost(
         of url: URL,
         using resolver: any HostResolver = SystemHostResolver()
@@ -50,16 +50,16 @@ public enum URLValidator {
 
         let addresses = try await resolver.resolve(host)
         guard !addresses.isEmpty else {
-            throw ScraperError.networkError(url: url.absoluteString, underlying: "DNS resolution returned no addresses")
+            throw WebError.networkError(url: url.absoluteString, underlying: "DNS resolution returned no addresses")
         }
         if addresses.contains(where: { !$0.isPublic }) {
-            throw ScraperError.unsafeURL(url.absoluteString, reason: "Host resolves to a private or reserved address")
+            throw WebError.unsafeURL(url.absoluteString, reason: "Host resolves to a private or reserved address")
         }
     }
 
     // MARK: - Private
 
-    private static func rejection(for url: URL) -> ScraperError? {
+    private static func rejection(for url: URL) -> WebError? {
         guard let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else {
             return .unsafeURL(url.absoluteString, reason: "Only http and https schemes are allowed")

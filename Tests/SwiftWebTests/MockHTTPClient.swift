@@ -1,10 +1,10 @@
 import Foundation
-@testable import SwiftWebScraper
+@testable import SwiftWeb
 
 /// A deterministic mock HTTP client for testing.
 ///
 /// Register canned responses for URLs before making requests.
-/// Returns ``ScraperError/fetchFailed(url:statusCode:)`` for unregistered URLs.
+/// Returns ``WebError/fetchFailed(url:statusCode:)`` for unregistered URLs.
 actor MockHTTPClient: HTTPClientProtocol {
     private var responses: [String: HTTPResponse] = [:]
     private var errors: [String: any Error] = [:]
@@ -29,7 +29,7 @@ actor MockHTTPClient: HTTPClientProtocol {
         }
 
         guard let response = await getResponse(for: urlString) else {
-            throw ScraperError.fetchFailed(url: urlString, statusCode: 0)
+            throw WebError.fetchFailed(url: urlString, statusCode: 0)
         }
 
         return response

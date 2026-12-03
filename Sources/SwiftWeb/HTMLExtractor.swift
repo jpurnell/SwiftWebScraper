@@ -4,7 +4,7 @@ import SwiftSoup
 
 /// Extracts structured metadata from raw HTML using SwiftSoup.
 public struct HTMLExtractor: Sendable {
-    private static let logger = Logger(label: "swift-web-scraper.html-extractor")
+    private static let logger = Logger(label: "SwiftWeb.HTMLExtractor")
 
     /// Runs one SwiftSoup query. A throw is logged at debug level and reads as "absent",
     /// because a page missing an element is ordinary and must not fail the whole extraction.
@@ -23,13 +23,13 @@ public struct HTMLExtractor: Sendable {
     ///   - html: The raw HTML string to parse.
     ///   - baseURL: The base URL of the page (used for resolving relative links).
     /// - Returns: Extracted metadata and structure.
-    /// - Throws: ``ScraperError/parseError(reason:)`` if HTML cannot be parsed.
+    /// - Throws: ``WebError/parseError(reason:)`` if HTML cannot be parsed.
     public static func extract(from html: String, baseURL: URL) throws -> ExtractedHTML {
         let document: Document
         do {
             document = try SwiftSoup.parse(html, baseURL.absoluteString)
         } catch {
-            throw ScraperError.parseError(reason: error.localizedDescription)
+            throw WebError.parseError(reason: error.localizedDescription)
         }
 
         let title = query("title") { try document.title().nilIfEmpty }

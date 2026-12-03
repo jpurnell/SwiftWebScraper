@@ -1,12 +1,66 @@
 # Changelog
 
-All notable changes to SwiftWebScraper are documented here.
+All notable changes to SwiftWeb (named SwiftWebScraper up to 0.2.0) are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
 ### Added
+- **`SwiftWebRendered`, a new product (2026-12-03)**: `PageReader`
+  loads one page in a `WKWebView` with a non-persistent data store and caller-supplied `PageCookie`s, and returns what
+  a script finds. `HostPolicy` keeps the page to `https` on named hosts; `RenderError` carries no path, query or
+  cookie. The page's own subresource requests are not checked, so the SSRF protection above does not apply to it.
+- **`WebError.sessionEnded(host:)` and a guard against logout redirects (2026-11-17).** With an authenticator set,
+  `SessionClient` no longer follows a redirect whose path names a logout (`logout`, `signout`, `sign-out`, `log-out`,
+  `logoff`, `sign_out`, as a segment or a segment prefix such as `/logout.php`; percent-decoded, case-insensitive;
+  look-alikes like `/blogout-stories` are still followed). It throws the new case, records a failure for the circuit
+  breaker, and `crawl` stops at once with the page left pending. The error carries the host only, never the URL, query
+  or cookie. Anonymous requests are unchanged. **Why:** a site that rejects a cookie may redirect to a
+  logout, and following it with the cookie attached can end a real session.
+  **For consumers:** `WebError` gains a case, so an exhaustive `switch` over it must handle `.sessionEnded`.
+- **Authenticated, rate-limited crawling**:
+  - `SessionClient`: fetches pages behind a login. Every request and redirect hop still goes through
+    `RedirectFollower` and `URLValidator`; credentials are applied per hop and only to the host they were
+    issued for; with an authenticator set, only https is allowed; a redirect away from the credentialed host
+    is refused by default (`CrossHostRedirectPolicy`). Sends `User-Agent: SwiftWeb/<version>`, with an optional caller-chosen `(+<contact>)`.
+  - `RateLimiter` (actor) with `SchedulerClock` and `JitterSource`: per-host spacing (default 2 s, floor 1 s),
+    jitter, one request in flight, `Retry-After`, exponential backoff on 429/503, and a circuit breaker after
+    5 consecutive failures. Only `Configuration.unthrottledForTesting` removes the pacing.
+  - `Authenticator` protocol and `CookieHeaderAuthenticator` (a pasted cookie, scoped to one host).
+  - `Secret`: redacts in `description`, `debugDescription`, `dump` and JSON.
+  - `CredentialStoring` with `InMemoryCredentialStore` and, on Apple platforms, `KeychainCredentialStore`.
+  - `CookieJar` (host-only, `Domain` ignored), `ResponseCaching` with `FileResponseCache` (directory 0700,
+    files 0600, `Set-Cookie` stripped, superseded versions kept, `purge()`), and `CrawlState` for resumable crawls.
+  - `HTTPTransport` and `URLSessionTransport`: the one-request, no-redirect seam under `SessionClient`.
+  - `AuthenticatedCrawlingGuide` article.
 - Concurrent-fetch live test; Linux CI shows the default client passing it on Swift 6.2.4.
+
+### Changed
+- **Minimum platforms are now macOS 13, iOS 16, tvOS 16, watchOS 9** (`ContinuousClock`). Linux is unaffected.
+
+### Renamed from SwiftWebScraper (2026-11-17)
+The package is now **SwiftWeb**; the old name worried non-technical staff and said more than the library does.
+Behaviour is unchanged by the rename. Anything that imports the library needs these changes, and nothing else:
+
+| Was | Now |
+|---|---|
+| package, product and module `SwiftWebScraper` | `SwiftWeb` (`import SwiftWeb`) |
+| `ScraperError` | `WebError` (cases unchanged) |
+| test target `SwiftWebScraperTests` | `SwiftWebTests` |
+| DocC catalogue `SwiftWebScraper.docc` | `SwiftWeb.docc` |
+| `User-Agent: SwiftWebScraper/<version>` | `User-Agent: SwiftWeb/<version>` |
+| Keychain service default `SwiftWebScraper` | `SwiftWeb` |
+| environment variable `SWIFTWEBSCRAPER_LIVE` | `SWIFTWEB_LIVE` |
+
+The `0.2.0` and `0.1.0` entries below are left as written, so they still use the old names. The remote repository
+and the `v0.2.0` tag are not renamed or moved by this change.
+
+### Source compatibility
+- `WebError` gains four cases: `circuitOpen(host:consecutiveFailures:)`, `authenticationFailed(reason:)`,
+  `invalidConfiguration(reason:)` and `storageFailed(reason:)`. An exhaustive `switch` over `WebError`
+  in a client needs a `default` or the new cases. geo-audit does not switch exhaustively; it uses `guard case`
+  and `catch let error as WebError`.
+- `URLSessionHTTPClient`, `HTTPClientProtocol` and their tests are unchanged.
 
 ## [0.2.0] - 2026-11-08
 
@@ -35,7 +89,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `HeadingStructure`, `LinkSummary`, `SpecialFiles`, `ScraperError`.
 - `JSONValue`, replacing the `AnyCodableValue` dependency on an MCP client.
 - `ScraperError.networkError(url:underlying:)`, and `LocalizedError` conformance.
-- Project scaffold from the development guidelines, and the extraction design proposal.
+- Project scaffold from the development guidelines.
 
 [Unreleased]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.1.0...v0.2.0

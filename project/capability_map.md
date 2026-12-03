@@ -1,4 +1,4 @@
-# SwiftWebScraper Capability Map
+# SwiftWeb Capability Map
 
 **Purpose:** Scannable inventory of what this project can do — feature areas, key types, external interfaces, and application domains.
 

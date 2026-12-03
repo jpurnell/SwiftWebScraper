@@ -1,4 +1,4 @@
-# SwiftWebScraper Master Plan
+# SwiftWeb Master Plan
 
 **Purpose:** Source of truth for project vision, architecture, and goals.
 
@@ -7,7 +7,7 @@
 ## Project Overview
 
 ### Mission
-Fetch a public web page, extract structured data from it, and retrieve the site-level files beside it (`robots.txt`, sitemaps, `llms.txt`), with SSRF protection on every request. Extracted from geo-audit so the fetching core has one owner and one test suite.
+Fetch a web page (public, or behind a login the caller supplies), extract structured data from it, and retrieve the site-level files beside it (`robots.txt`, sitemaps, `llms.txt`), with SSRF protection on every request. Extracted from geo-audit so the fetching core has one owner and one test suite.
 
 ### Target Users
 - Swift services that audit or index other people's sites: geo-audit today; GeoSEOMCP and project-showcase are candidates.
@@ -31,7 +31,7 @@ Fetch a public web page, extract structured data from it, and retrieve the site-
 ### Module Structure
 
 ```
-Sources/SwiftWebScraper/
+Sources/SwiftWeb/
 ├── HTTPClient.swift          HTTPClientProtocol, HTTPResponse, URLSessionHTTPClient
 ├── URLValidator.swift        SSRF host check (string and resolving)
 ├── IPAddress.swift           parsed address + public/non-public classification
@@ -43,7 +43,20 @@ Sources/SwiftWebScraper/
 ├── SpecialFiles.swift        SpecialFiles
 ├── SitemapParser.swift       sitemap and sitemap-index parsing
 ├── JSONValue.swift           JSON-LD carrier type
-└── ScraperError.swift
+│
+│   Sources/SwiftWebRendered/ (separate product, WebKit)
+│     PageReader, PageRequest, HostPolicy, PageCookie, RenderError
+├── WebError.swift
+│
+│   Authenticated crawling
+├── SessionClient.swift       the client: shared SSRF path, per-hop credentials, cache, resumable crawl
+├── RateLimiter.swift         per-host pacing, backoff, circuit breaker (+ SchedulerClock, JitterSource)
+├── Authenticator.swift       Authenticator, CookieHeaderAuthenticator
+├── Secret.swift              a string that never prints
+├── CredentialStore.swift     CredentialStoring, in-memory and Keychain stores
+├── CookieJar.swift           host-only cookies
+├── ResponseCache.swift       ResponseCaching, FileResponseCache (0700/0600, versions kept)
+└── CrawlState.swift          resumable crawl progress
 ```
 
 ### Key Types
@@ -54,7 +67,7 @@ Sources/SwiftWebScraper/
 | `URLValidator` | Rejects private, loopback and link-local hosts |
 | `HTMLExtractor` | Turns HTML into `ExtractedHTML` |
 | `SpecialFilesFetcher` | Fetches the site-level files beside a page |
-| `ScraperError` | Failures, keeping the underlying cause |
+| `WebError` | Failures, keeping the underlying cause |
 
 ### Data Flow
 
@@ -69,7 +82,7 @@ base URL -> SpecialFilesFetcher -> SpecialFiles
 
 1. The audit model stays with the caller (decided 2026-11-07): this package returns what it found and does not interpret it.
 2. `JSONValue` is owned here so the package needs no MCP client.
-3. SSRF limits are documented rather than hidden; see the README and the design proposal.
+3. SSRF limits are documented rather than hidden; see the README.
 
 ---
 
@@ -77,6 +90,8 @@ base URL -> SpecialFilesFetcher -> SpecialFiles
 
 ### What's Working
 - [x] Core extracted from geo-audit as 0.x (36 tests)
+
+- [x] Authenticated, rate-limited crawling (`SessionClient` and friends), SSRF path shared and unchanged. Login-form authenticators and browser-driven sign-in are not here
 
 ### What's Next
 - [x] Resolve the SSRF gaps (DNS resolution, redirect re-validation, `fc`/`fd` hostname false positives) — shipped 0.2.0; DNS rebinding between check and connect remains and is documented
@@ -128,4 +143,4 @@ This principle is operationalized in the **Adversarial Review** step of `design_
 
 ---
 
-**Last Updated:** 2026-11-08 (SSRF gaps fixed in 0.2.0; Linux client checked in CI, crash not reproduced)
+**Last Updated:** 2026-12-03 (added the SwiftWebRendered product); previously 2026-11-17 (authenticated crawling added: SessionClient, RateLimiter, cookie authenticator, file cache, crawl state; platform floor raised to macOS 13)

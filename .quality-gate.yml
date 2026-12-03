@@ -25,12 +25,12 @@ status:
 
 consistency:
   corpusPath: /Users/jpurnell/Dropbox/Computer/Development/Swift/Tools/org-judgement-corpus
-  projectID: SwiftWebScraper
+  projectID: SwiftWeb
   consistencyThreshold: 0.7
   defaultRiskTier: 2
 
 ijs:
-  projectID: "SwiftWebScraper"
+  projectID: "SwiftWeb"
   corpusPath: "/Users/jpurnell/Dropbox/Computer/Development/Swift/Tools/org-judgement-corpus"
   defaultRiskTier: 2
   decisionOwner: "jpurnell"

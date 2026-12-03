@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import SwiftWebScraper
+@testable import SwiftWeb
 
 /// A resolver that answers from a fixed table, so tests never touch the network.
 struct StubResolver: HostResolver {
@@ -8,7 +8,7 @@ struct StubResolver: HostResolver {
 
     func resolve(_ host: String) async throws -> [IPAddress] {
         guard let addresses = table[host] else {
-            throw ScraperError.networkError(url: host, underlying: "no such host")
+            throw WebError.networkError(url: host, underlying: "no such host")
         }
         return addresses
     }
@@ -34,7 +34,7 @@ struct ResolvingValidationTests {
     ])
     func rejectsRebind(_ string: String) async throws {
         let url = try #require(URL(string: string))
-        await #expect(throws: ScraperError.self) {
+        await #expect(throws: WebError.self) {
             try await URLValidator.validateResolvingHost(of: url, using: resolver)
         }
     }
@@ -45,7 +45,7 @@ struct ResolvingValidationTests {
         do {
             try await URLValidator.validateResolvingHost(of: url, using: resolver)
             Issue.record("expected an error")
-        } catch let error as ScraperError {
+        } catch let error as WebError {
             guard case .networkError = error else {
                 Issue.record("expected networkError, got \(error)")
                 return
@@ -56,7 +56,7 @@ struct ResolvingValidationTests {
     @Test("The string checks still run before any lookup")
     func stringChecksFirst() async throws {
         let url = try #require(URL(string: "https://127.0.0.1"))
-        await #expect(throws: ScraperError.self) {
+        await #expect(throws: WebError.self) {
             try await URLValidator.validateResolvingHost(of: url, using: resolver)
         }
     }

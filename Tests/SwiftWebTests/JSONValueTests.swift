@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import SwiftWebScraper
+@testable import SwiftWeb
 
 @Suite("JSONValue")
 struct JSONValueTests {
@@ -41,14 +41,14 @@ struct JSONValueTests {
     }
 }
 
-@Suite("ScraperError")
-struct ScraperErrorTests {
+@Suite("WebError")
+struct WebErrorTests {
     @Test("localizedDescription carries the cause rather than an opaque enum code")
     func errorsAreDescriptive() {
-        let network = ScraperError.networkError(url: "https://example.com", underlying: "timed out")
+        let network = WebError.networkError(url: "https://example.com", underlying: "timed out")
         #expect(network.localizedDescription.contains("https://example.com"))
         #expect(network.localizedDescription.contains("timed out"))
-        #expect(ScraperError.fetchFailed(url: "https://example.com", statusCode: 503).localizedDescription.contains("503"))
-        #expect(ScraperError.unsafeURL("https://10.0.0.1", reason: "private").localizedDescription.contains("private"))
+        #expect(WebError.fetchFailed(url: "https://example.com", statusCode: 503).localizedDescription.contains("503"))
+        #expect(WebError.unsafeURL("https://10.0.0.1", reason: "private").localizedDescription.contains("private"))
     }
 }

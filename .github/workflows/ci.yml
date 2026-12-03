@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.2-jammy
     env:
-      SWIFTWEBSCRAPER_LIVE: "1"
+      SWIFTWEB_LIVE: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Build

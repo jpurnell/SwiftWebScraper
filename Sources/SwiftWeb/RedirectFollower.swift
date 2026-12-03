@@ -16,8 +16,8 @@ public enum RedirectFollower {
     ///   - resolver: Resolves hostnames for ``URLValidator/validateResolvingHost(of:using:)``.
     ///   - hop: Performs one request and returns its response **without following redirects**.
     /// - Returns: The first response that is not a followable redirect.
-    /// - Throws: ``ScraperError/unsafeURL(_:reason:)`` if the start or any redirect target is unsafe;
-    ///   ``ScraperError/networkError(url:underlying:)`` if the redirect limit is exceeded.
+    /// - Throws: ``WebError/unsafeURL(_:reason:)`` if the start or any redirect target is unsafe;
+    ///   ``WebError/networkError(url:underlying:)`` if the redirect limit is exceeded.
     public static func fetch(
         _ url: URL,
         maxRedirects: Int = 5,
@@ -35,14 +35,14 @@ public enum RedirectFollower {
                 return response
             }
             if redirectsFollowed == maxRedirects {
-                throw ScraperError.networkError(
+                throw WebError.networkError(
                     url: url.absoluteString,
                     underlying: "Too many redirects (limit \\(maxRedirects))"
                 )
             }
             current = next
         }
-        throw ScraperError.networkError(url: url.absoluteString, underlying: "Too many redirects (limit \\(maxRedirects))")
+        throw WebError.networkError(url: url.absoluteString, underlying: "Too many redirects (limit \\(maxRedirects))")
     }
 
     private static func location(in response: HTTPResponse) -> String? {

@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import SwiftWebScraper
+@testable import SwiftWeb
 
 @Suite("HTMLExtractor")
 struct HTMLExtractorTests {

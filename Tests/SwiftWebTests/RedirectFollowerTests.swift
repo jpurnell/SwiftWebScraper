@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import SwiftWebScraper
+@testable import SwiftWeb
 
 /// Records every URL requested and replays scripted responses.
 actor HopLog {
@@ -58,7 +58,7 @@ struct RedirectFollowerTests {
     func refusesPrivateTarget(_ target: String) async throws {
         let url = try #require(URL(string: "https://a.example/"))
         let log = HopLog()
-        await #expect(throws: ScraperError.self) {
+        await #expect(throws: WebError.self) {
             _ = try await RedirectFollower.fetch(url, resolver: resolver) { hop in
                 await log.record(hop)
                 return self.redirect(to: target)
@@ -74,7 +74,7 @@ struct RedirectFollowerTests {
             "evil.example": [.v4([10, 0, 0, 5])]
         ])
         let url = try #require(URL(string: "https://a.example/"))
-        await #expect(throws: ScraperError.self) {
+        await #expect(throws: WebError.self) {
             _ = try await RedirectFollower.fetch(url, resolver: rebinding) { _ in
                 self.redirect(to: "https://evil.example/")
             }
@@ -91,7 +91,7 @@ struct RedirectFollowerTests {
                 return self.redirect(to: "https://a.example/again")
             }
             Issue.record("expected an error")
-        } catch let error as ScraperError {
+        } catch let error as WebError {
             guard case .networkError(_, let underlying) = error else {
                 Issue.record("expected networkError, got \(error)")
                 return
@@ -113,7 +113,7 @@ struct RedirectFollowerTests {
     @Test("The starting URL is validated too")
     func validatesStart() async throws {
         let url = try #require(URL(string: "https://10.0.0.1/"))
-        await #expect(throws: ScraperError.self) {
+        await #expect(throws: WebError.self) {
             _ = try await RedirectFollower.fetch(url, resolver: resolver) { _ in HTTPResponse(statusCode: 200) }
         }
     }

@@ -1,4 +1,4 @@
-# SwiftWebScraper — Development Guidelines
+# SwiftWeb — Development Guidelines
 
 This project follows the Design-First TDD workflow defined in `development-guidelines/`.
 

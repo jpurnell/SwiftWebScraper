@@ -1,6 +1,6 @@
 //
 //  SitemapParser.swift
-//  WebScraper
+//  SwiftWeb
 //
 //  Parses sitemap XML to extract page URLs.
 //

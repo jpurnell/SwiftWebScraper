@@ -6,7 +6,7 @@ import Foundation
 public protocol HostResolver: Sendable {
     /// Returns every address the host resolves to.
     ///
-    /// - Throws: ``ScraperError/networkError(url:underlying:)`` if the host cannot be resolved.
+    /// - Throws: ``WebError/networkError(url:underlying:)`` if the host cannot be resolved.
     func resolve(_ host: String) async throws -> [IPAddress]
 }
 
@@ -37,7 +37,7 @@ public struct SystemHostResolver: HostResolver {
         let status = getaddrinfo(host, nil, &hints, &head)
         guard status == 0, let first = head else {
             let reason = String(cString: gai_strerror(status))
-            throw ScraperError.networkError(url: host, underlying: "DNS resolution failed: \(reason)")
+            throw WebError.networkError(url: host, underlying: "DNS resolution failed: \(reason)")
         }
         defer { freeaddrinfo(first) }
 
@@ -47,7 +47,7 @@ public struct SystemHostResolver: HostResolver {
             guard let address = entry.pointee.ai_addr,
                   let parsed = Self.address(from: address, length: entry.pointee.ai_addrlen) else {
                 // An address we cannot read must not be skipped: skipping it would let it pass unchecked.
-                throw ScraperError.networkError(url: host, underlying: "DNS returned an address that could not be read")
+                throw WebError.networkError(url: host, underlying: "DNS returned an address that could not be read")
             }
             addresses.append(parsed)
             cursor = entry.pointee.ai_next

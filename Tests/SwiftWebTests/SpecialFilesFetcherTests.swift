@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import SwiftWebScraper
+@testable import SwiftWeb
 
 @Suite("SpecialFilesFetcher")
 struct SpecialFilesFetcherTests {
@@ -138,9 +138,9 @@ struct SpecialFilesFetcherTests {
     @Test("Network error for special file returns nil gracefully")
     func networkErrorReturnsNil() async {
         let client = MockHTTPClient()
-        await client.register(url: "https://example.com/robots.txt", error: ScraperError.networkError(url: "https://example.com", underlying: "timed out"))
-        await client.register(url: "https://example.com/sitemap.xml", error: ScraperError.networkError(url: "https://example.com", underlying: "timed out"))
-        await client.register(url: "https://example.com/llms.txt", error: ScraperError.networkError(url: "https://example.com", underlying: "timed out"))
+        await client.register(url: "https://example.com/robots.txt", error: WebError.networkError(url: "https://example.com", underlying: "timed out"))
+        await client.register(url: "https://example.com/sitemap.xml", error: WebError.networkError(url: "https://example.com", underlying: "timed out"))
+        await client.register(url: "https://example.com/llms.txt", error: WebError.networkError(url: "https://example.com", underlying: "timed out"))
 
         let fetcher = SpecialFilesFetcher(httpClient: client)
         let result = await fetcher.fetch(baseURL: baseURL)
