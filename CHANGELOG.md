@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
+First release since the rename to SwiftWeb. It adds authenticated, rate-limited crawling and the `SwiftWebRendered`
+product, so a package such as SwiftBrowserSession can require SwiftWeb by version instead of by revision.
+
 ### Added
 - **`SwiftWebRendered`, a new product (2026-12-03)**: `PageReader`
   loads one page in a `WKWebView` with a non-persistent data store and caller-supplied `PageCookie`s, and returns what
@@ -91,6 +96,7 @@ and the `v0.2.0` tag are not renamed or moved by this change.
 - `ScraperError.networkError(url:underlying:)`, and `LocalizedError` conformance.
 - Project scaffold from the development guidelines.
 
-[Unreleased]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/jpurnell/SwiftWebScraper/releases/tag/v0.1.0
