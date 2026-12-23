@@ -14,12 +14,17 @@ import os
 @MainActor
 public final class PageReader {
     private let host: (@MainActor (WKWebView) -> Void)?
+    private let onAppLink: (@MainActor (String) -> Void)?
 
     /// Creates a reader.
     ///
-    /// - Parameter host: Called with each new web view, for a caller that must put it on screen.
-    public init(host: (@MainActor (WKWebView) -> Void)? = nil) {
+    /// - Parameters:
+    ///   - host: Called with each new web view, for a caller that must put it on screen.
+    ///   - onAppLink: Called with the scheme, lowercased and nothing more, each time a page tries to open another app and the
+    ///     request's ``PageRequest/appLinks`` is ``AppLinkPolicy/report``.
+    public init(host: (@MainActor (WKWebView) -> Void)? = nil, onAppLink: (@MainActor (String) -> Void)? = nil) {
         self.host = host
+        self.onAppLink = onAppLink
     }
 
     /// Loads the page and runs the script until it returns a string.
@@ -48,7 +53,7 @@ public final class PageReader {
 
         let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: configuration)
         view.customUserAgent = request.userAgent
-        let reading = PageReading(request: request, view: view)
+        let reading = PageReading(request: request, view: view, onAppLink: onAppLink)
         view.navigationDelegate = reading
         host?(view)
         defer {
@@ -79,9 +84,12 @@ private final class PageReading: NSObject, WKNavigationDelegate {
     // A read that ends cancels these, which is how their sleeps stop.
     private var tasks: [Task<Void, any Error>] = []
 
-    init(request: PageRequest, view: WKWebView) {
+    private let onAppLink: (@MainActor (String) -> Void)?
+
+    init(request: PageRequest, view: WKWebView, onAppLink: (@MainActor (String) -> Void)?) {
         self.request = request
         self.view = view
+        self.onAppLink = onAppLink
     }
 
     func start(_ continuation: CheckedContinuation<String, any Error>, html: String?) {
@@ -144,11 +152,24 @@ private final class PageReading: NSObject, WKNavigationDelegate {
         }
     }
 
+    /// Whether `url` is an address of another app rather than of a page: any scheme but the web's and the in-page ones.
+    static func isAppLink(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased() else { return false }
+        return !["http", "https", "about", "blob", "data", "file"].contains(scheme)
+    }
+
     func webView(
         _ webView: WKWebView, decidePolicyFor action: WKNavigationAction
     ) async -> WKNavigationActionPolicy {
         // Frames inside the page are the page's own business; the page itself is not.
         guard action.targetFrame?.isMainFrame ?? true else { return .allow }
+        // Only when the caller asked: a page's attempt to open an app (`barcelona://…`, `mailto:`) loads nothing from any host,
+        // so it is cancelled and the read goes on. An address on the web that the policy does not permit still fails the read.
+        if request.appLinks != .refuse, let url = action.request.url, Self.isAppLink(url) {
+            // The scheme only: the rest of the address can carry identifiers.
+            if request.appLinks == .report, let scheme = url.scheme { onAppLink?(scheme.lowercased()) }
+            return .cancel
+        }
         guard let url = action.request.url, request.policy.permits(url) else {
             finish(.failure(RenderError.navigationRefused(host: action.request.url?.host ?? "")))
             return .cancel

@@ -13,12 +13,13 @@ struct PageReaderTests {
         arguments: [String: String] = [:],
         cookies: [PageCookie] = [],
         timeout: Duration = .seconds(10),
-        poll: Duration = .milliseconds(100)
+        poll: Duration = .milliseconds(100),
+        appLinks: AppLinkPolicy = .refuse
     ) throws -> PageRequest {
         PageRequest(
             url: try #require(URL(string: "https://example.com/private-path?token=abc123")),
             script: script, arguments: arguments, policy: HostPolicy(allowing: ["example.com"]),
-            cookies: cookies, timeout: timeout, pollInterval: poll
+            cookies: cookies, timeout: timeout, pollInterval: poll, appLinks: appLinks
         )
     }
 
@@ -76,6 +77,58 @@ struct PageReaderTests {
     func navigationRefused() async throws {
         let html = "<script>location.href = 'https://evil.invalid/x';</script>"
         let error = await failure(try request("return null;"), html: html)
+        #expect(error == .navigationRefused(host: "evil.invalid"))
+    }
+
+    @Test("by default a page that tries to open an app is refused, like any navigation the policy does not permit", arguments: [
+        ("barcelona://media?shortcode=X", "media"), ("mailto:someone@example.com", ""),
+    ])
+    func appLinkRefusedByDefault(_ link: String, _ host: String) async throws {
+        let html = "<title>kept</title><script>location.href = '\(link)';</script>"
+        let error = await failure(try request("return document.title;"), html: html)
+        #expect(error == .navigationRefused(host: host))
+        #expect(AppLinkPolicy.refuse == PageRequest(url: try plainAddress("example.com"), script: "", policy: HostPolicy(allowing: [])).appLinks)
+    }
+
+    @Test("when asked, a page that tries to open an app is still read: the app link is cancelled, not a failure", arguments: [
+        "barcelona://media?shortcode=X", "instagram://media?id=1", "mailto:someone@example.com",
+    ])
+    func appLinkCancelled(_ link: String) async throws {
+        let html = "<title>kept</title><script>location.href = '\(link)';</script>"
+        let value = try await PageReader().read(try request("return document.title;", appLinks: .cancel), html: html)
+        #expect(value == "kept")
+    }
+
+    @Test("report cancels the app link like cancel, and tells the caller its scheme and nothing else", arguments: [
+        ("barcelona://media?shortcode=SECRETCODE", "barcelona"), ("MAILTO:someone@example.com", "mailto"),
+    ])
+    func appLinkReported(_ link: String, _ scheme: String) async throws {
+        var heard: [String] = []
+        let reader = PageReader(onAppLink: { heard.append($0) })
+        let html = "<title>kept</title><script>location.href = '\(link)';</script>"
+        let value = try await reader.read(try request("return document.title;", appLinks: .report), html: html)
+        #expect(value == "kept")
+        #expect(heard == [scheme])
+    }
+
+    @Test("report without a listener is cancel, and refuse and cancel never call the listener")
+    func appLinkListener() async throws {
+        let html = "<title>kept</title><script>location.href = 'barcelona://media';</script>"
+        let quiet = try await PageReader().read(try request("return document.title;", appLinks: .report), html: html)
+        #expect(quiet == "kept")
+        var heard: [String] = []
+        let reader = PageReader(onAppLink: { heard.append($0) })
+        _ = try await reader.read(try request("return document.title;", appLinks: .cancel), html: html)
+        _ = await { () async -> RenderError? in
+            do { _ = try await reader.read(try request("return document.title;", appLinks: .refuse), html: html); return nil } catch { return error as? RenderError }
+        }()
+        #expect(heard.isEmpty)
+    }
+
+    @Test("cancelling app links does not make another web host acceptable")
+    func appLinkThenWebHost() async throws {
+        let html = "<script>location.href = 'barcelona://media'; setTimeout(() => { location.href = 'https://evil.invalid/x'; }, 50);</script>"
+        let error = await failure(try request("return null;", appLinks: .cancel), html: html)
         #expect(error == .navigationRefused(host: "evil.invalid"))
     }
 

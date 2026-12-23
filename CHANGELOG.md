@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- `PageRequest.appLinks` (`AppLinkPolicy`: `.refuse`, the default, `.cancel` or `.report`) and `PageReader(onAppLink:)`. A page that tries to open another app (`someapp://…`, `mailto:`) is still refused by default, exactly as before: the read fails with `navigationRefused`. A caller that reads a site known to attempt this (for example to offer its own app on a phone) can pass `.cancel`: the attempt is cancelled and the read goes on. `.report` does the same and also calls the reader's new `onAppLink` closure with the scheme (such as `barcelona`) and nothing else: never the host, path or query. Web addresses the policy does not permit are refused in every mode.
+
 ## [0.3.0] - 2026-12-07
 
 First release since the rename to SwiftWeb. It adds authenticated, rate-limited crawling and the `SwiftWebRendered`
