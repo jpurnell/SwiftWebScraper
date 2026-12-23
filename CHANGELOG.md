@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-23
+
 ### Added
 - `PageRequest.appLinks` (`AppLinkPolicy`: `.refuse`, the default, `.cancel` or `.report`) and `PageReader(onAppLink:)`. A page that tries to open another app (`someapp://…`, `mailto:`) is still refused by default, exactly as before: the read fails with `navigationRefused`. A caller that reads a site known to attempt this (for example to offer its own app on a phone) can pass `.cancel`: the attempt is cancelled and the read goes on. `.report` does the same and also calls the reader's new `onAppLink` closure with the scheme (such as `barcelona`) and nothing else: never the host, path or query. Web addresses the policy does not permit are refused in every mode.
 
@@ -99,7 +101,8 @@ and the `v0.2.0` tag are not renamed or moved by this change.
 - `ScraperError.networkError(url:underlying:)`, and `LocalizedError` conformance.
 - Project scaffold from the development guidelines.
 
-[Unreleased]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/jpurnell/SwiftWebScraper/releases/tag/v0.1.0
