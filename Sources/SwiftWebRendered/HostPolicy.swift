@@ -27,6 +27,14 @@ public struct HostPolicy: Sendable, Equatable {
         return covers(lowered.hasPrefix(".") ? String(lowered.dropFirst()) : lowered)
     }
 
+    /// The cookies whose domain is an allowed host or below one, in their order.
+    ///
+    /// - Parameter cookies: Cookies from any source.
+    /// - Returns: Only those ``permits(_:)`` would let a page at that domain set or receive.
+    public func keeping(_ cookies: [PageCookie]) -> [PageCookie] {
+        cookies.filter { permitsCookieDomain($0.domain) }
+    }
+
     private func covers(_ host: String) -> Bool {
         hosts.contains { host == $0 || host.hasSuffix("." + $0) }
     }

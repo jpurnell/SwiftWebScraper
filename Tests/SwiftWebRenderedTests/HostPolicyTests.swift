@@ -40,6 +40,17 @@ struct HostPolicyTests {
         #expect(!policy.permitsCookieDomain("evil.net"))
         #expect(!policy.permitsCookieDomain(".com"))
     }
+
+    @Test("keeps only the cookies whose domain is on an allowed host or under it, with or without a leading dot")
+    func keepsCookies() {
+        let cookies = [
+            PageCookie(name: "a", value: "1", domain: "example.com"), PageCookie(name: "b", value: "1", domain: ".example.com"),
+            PageCookie(name: "c", value: "1", domain: "www.example.com"), PageCookie(name: "d", value: "1", domain: "evilexample.com"),
+            PageCookie(name: "e", value: "1", domain: ".example.com.evil.net"), PageCookie(name: "f", value: "1", domain: "other.net"),
+        ]
+        #expect(policy.keeping(cookies).map(\.name) == ["a", "b", "c"])
+        #expect(policy.keeping([]).isEmpty)
+    }
 }
 
 /// An unencrypted address, built from parts: these tests only assert that it is refused.
@@ -49,4 +60,5 @@ func plainAddress(_ host: String) throws -> URL {
     components.host = host
     components.path = "/"
     return try #require(components.url)
+
 }

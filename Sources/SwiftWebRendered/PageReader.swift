@@ -36,8 +36,26 @@ public final class PageReader {
         try await read(request, html: nil)
     }
 
+    /// Loads the page and runs the script until it returns a string, then also returns the cookies the page holds.
+    ///
+    /// The cookies are those in the read's own non-persistent store when the script returned: the ones the request sent in and the
+    /// ones the page and its responses set. Only cookies whose domain the request's ``HostPolicy`` covers are returned. They are
+    /// credentials of the page's session; a caller that keeps them is responsible for them.
+    ///
+    /// - Parameter request: The page, script and limits.
+    /// - Returns: The script's string and those cookies.
+    /// - Throws: ``RenderError``, or `CancellationError` if the task is cancelled.
+    public func readCapturingCookies(_ request: PageRequest) async throws -> PageResult {
+        try await readCapturingCookies(request, html: nil)
+    }
+
     /// `html` stands in for the server's response in tests.
     func read(_ request: PageRequest, html: String?) async throws -> String {
+        try await readCapturingCookies(request, html: html).text
+    }
+
+    /// `html` stands in for the server's response in tests.
+    func readCapturingCookies(_ request: PageRequest, html: String?) async throws -> PageResult {
         guard request.policy.permits(request.url) else {
             throw RenderError.navigationRefused(host: request.url.host ?? "")
         }
@@ -62,13 +80,15 @@ public final class PageReader {
             view.removeFromSuperview()
         }
 
-        return try await withTaskCancellationHandler {
+        let text = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 reading.start(continuation, html: html)
             }
         } onCancel: {
             Task { @MainActor in reading.finish(.failure(CancellationError())) }
         }
+        let held = await store.allCookies()
+        return PageResult(text: text, cookies: request.policy.keeping(held.map(PageCookie.init)))
     }
 }
 

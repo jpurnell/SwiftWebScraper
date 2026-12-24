@@ -195,5 +195,23 @@ struct PageReaderTests {
             #expect(!text.contains("abc123"))
         }
     }
+
+    @Test("a read can also return the cookies the page set, on permitted hosts only")
+    func returnsCookies() async throws {
+        let script = "document.cookie = 'seen=1; path=/'; return document.cookie.includes('seen=1') ? 'ready' : null;"
+        let result = try await PageReader().readCapturingCookies(try request(script), html: "<p></p>")
+        #expect(result.text == "ready")
+        let cookie = try #require(result.cookies.first { $0.name == "seen" })
+        #expect(cookie.value == "1")
+        #expect(HostPolicy(allowing: ["example.com"]).keeping(result.cookies) == result.cookies)
+    }
+
+    @Test("the plain read is unchanged, and still returns only the script's text")
+    func plainReadUnchanged() async throws {
+        let text = try await PageReader().read(try request("return 'x';"), html: "<p></p>")
+        #expect(text == "x")
+    }
 }
+
+
 #endif
