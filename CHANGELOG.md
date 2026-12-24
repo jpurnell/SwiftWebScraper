@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+### Added
+- `PageReader.readCapturingCookies(_:)`, which returns a `PageResult` (`text`, `cookies`): the script's string, and the cookies the read's own non-persistent store held when the script returned, that is the ones the request sent in and the ones the page and its responses set. Only cookies whose domain the request's `HostPolicy` covers are returned (new `HostPolicy.keeping(_:)`, the same domain rule the read already applied to the cookies it sends). `read(_:)` is unchanged and still returns only the string. **Why:** a site can tie its media files to cookies it sets when its page loads (TikTok's video addresses answer 403 without them), so a caller that must download what the page points to needs them. The cookies are credentials of that page's session, and `PageCookie` still never prints its value; a caller that keeps them owns them, and should send each only to the hosts it belongs to.
+
 ## [0.3.1] - 2026-12-23
 
 ### Added
@@ -101,7 +106,8 @@ and the `v0.2.0` tag are not renamed or moved by this change.
 - `ScraperError.networkError(url:underlying:)`, and `LocalizedError` conformance.
 - Project scaffold from the development guidelines.
 
-[Unreleased]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jpurnell/SwiftWebScraper/compare/v0.1.0...v0.2.0
