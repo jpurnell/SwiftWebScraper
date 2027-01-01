@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- `PageReader` could answer from the blank document a web view holds before the requested page commits. The script was polled from the moment the load began, and on that blank document `document.title` is `""` — a string, so the read ended with it. Under load the first poll landed in that window often enough to fail the suite one run in two. The script now runs only after the main frame's navigation commits. A test polling every millisecond failed every time before the fix.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added

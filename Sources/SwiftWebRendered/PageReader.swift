@@ -103,6 +103,9 @@ private final class PageReading: NSObject, WKNavigationDelegate {
     private var outcome: Result<String, any Error>?
     // A read that ends cancels these, which is how their sleeps stop.
     private var tasks: [Task<Void, any Error>] = []
+    // Until the requested page commits, the view holds its initial blank document, whose `document.title` is "" — a string,
+    // which a script would return as the page's answer. Nothing runs before then.
+    private var committed = false
 
     private let onAppLink: (@MainActor (String) -> Void)?
 
@@ -147,6 +150,7 @@ private final class PageReading: NSObject, WKNavigationDelegate {
     private func poll() async throws {
         while outcome == nil {
             try await Task.sleep(for: request.pollInterval)
+            guard committed else { continue }
             await runScript()
         }
     }
@@ -195,6 +199,10 @@ private final class PageReading: NSObject, WKNavigationDelegate {
             return .cancel
         }
         return .allow
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation?) {
+        committed = true
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: any Error) {

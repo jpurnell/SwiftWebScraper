@@ -61,6 +61,18 @@ struct PageReaderTests {
         #expect(error == .timedOut)
     }
 
+    /// Before the requested page commits, the view holds its initial blank document, where `document.title` is "" — a
+    /// string, so a script run then would end the read with the blank page's answer. Under load the first poll can land in
+    /// that window; a poll interval of a millisecond lands in it every time.
+    @Test("a script never runs against the blank document the view holds before the page commits")
+    func neverReadsTheBlankDocument() async throws {
+        for _ in 0..<5 {
+            let value = try await PageReader().read(
+                try request("return document.title;", poll: .milliseconds(1)), html: "<title>kept</title>")
+            #expect(value == "kept")
+        }
+    }
+
     @Test("reports a script that throws")
     func scriptThrows() async throws {
         let error = await failure(try request("throw new Error('x');"), html: "<p></p>")
